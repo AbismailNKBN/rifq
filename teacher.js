@@ -32,8 +32,10 @@
     else if (d.length === 9) d = '213' + d;
     return d.replace(/\D/g, '');
   }
+  const hasPhone = st => !!(st && waNumber(st.phone));
   function openWhatsapp(phone, text) {
-    window.open('https://wa.me/' + waNumber(phone) + '?text=' + encodeURIComponent(text), '_blank');
+    const num = waNumber(phone); if (!num) return;
+    window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(text), '_blank');
   }
   function reportText(st, r) {
     const n = st.name, L = ['السلام عليكم ورحمة الله،'];
@@ -211,7 +213,7 @@
         <label>ملاحظة تظهر للولي</label><input type="text" maxlength="300" data-f="note" data-id="${st.id}" value="${esc(r.note)}" placeholder="مثال: اجتهد في المراجعة">
         <label>ملاحظة خاصة بي (لا تظهر للولي)</label><input type="text" maxlength="500" data-f="pnote" data-id="${st.id}" value="${esc(r.pnote)}">
       </div>
-      <div class="srow-foot" ${r.saved && !dirty ? '' : 'hidden'}>
+      <div class="srow-foot" ${hasPhone(st) && r.saved && !dirty ? '' : 'hidden'}>
         <button class="btn wa sm" data-act="wa" data-id="${st.id}">${icon('send')} إرسال التقرير للولي (واتساب)</button>
       </div>
     </article>`;
@@ -243,7 +245,7 @@
     const d = isDirty(r);
     el.classList.toggle('dirty', d);
     el.querySelector('.stwrap').innerHTML = stateHtml(r);
-    el.querySelector('.srow-foot').hidden = !(r.saved && !d);
+    el.querySelector('.srow-foot').hidden = !(hasPhone(stu(id)) && r.saved && !d);
     el.querySelector('.notebtn').classList.toggle('has', !!((r.note || '').trim() || (r.pnote || '').trim()));
     updateBar();
   }
@@ -287,7 +289,7 @@
         r.note = u.note; r.pnote = u.private_note;
         r.saved = { rec: u.recitation, beh: u.behavior, note: u.note, pnote: u.private_note };
       });
-      dels.forEach(id => { S.rows[id].saved = null; });
+      dels.forEach(id => { S.rows[id] = blank(); });
       await refreshOverview();
       toast('تم الحفظ ✓', 'ok');
     } catch (e) { await fail(e); }
@@ -303,7 +305,7 @@
         <div class="meta">${st.phone ? '<span dir="ltr">' + esc(st.phone) + '</span>' : 'بلا هاتف'} · هدف الشهر ${esc(st.monthly_goal)} · هذا الشهر ${pts}</div>
         <div class="acts">
           <button class="btn quiet sm" data-act="copylink" data-id="${st.id}">${icon('copy')} نسخ الرابط</button>
-          <button class="btn wa sm" data-act="walink" data-id="${st.id}">${icon('send')} إرسال</button>
+          ${hasPhone(st) ? `<button class="btn wa sm" data-act="walink" data-id="${st.id}">${icon('send')} إرسال</button>` : ''}
           <button class="btn ghost sm" data-act="edit" data-id="${st.id}">${icon('edit')} تعديل</button>
         </div></article>`;
     }).join('') || '<div class="empty">لا يوجد تلاميذ بعد. اضغط «إضافة تلميذ».</div>';
@@ -316,14 +318,17 @@
   }
 
   function openAdd() {
-    openSheet(`<h3>إضافة تلميذ</h3>
+    openSheet(`<form id="addForm"><h3>إضافة تلميذ</h3>
       <label class="f"><span>الاسم</span><input type="text" id="n_name" maxlength="80" autocomplete="off"></label>
       <div class="addgrid">
         <label class="f"><span>هاتف الولي (واتساب)</span><input type="tel" id="n_phone" class="ltr" dir="ltr" placeholder="0555 12 34 56"></label>
         <label class="f"><span>هدف الشهر (نقاط)</span><input type="number" id="n_goal" value="20" min="1" max="500" inputmode="numeric"></label>
       </div>
-      <div class="row2"><button class="btn" data-act="add">${icon('plus')} إضافة</button><button class="btn ghost" data-act="e_cancel">إلغاء</button></div>`,
-      () => { const i = document.getElementById('n_name'); if (i) i.focus(); });
+      <div class="row2"><button type="submit" class="btn">${icon('plus')} إضافة</button><button type="button" class="btn ghost" data-act="e_cancel">إلغاء</button></div></form>`,
+      root => {
+        root.querySelector('#addForm').addEventListener('submit', e => { e.preventDefault(); addStudent(); });
+        const i = document.getElementById('n_name'); if (i) i.focus();
+      });
   }
 
   async function reloadAll() {
@@ -347,16 +352,19 @@
 
   function openEdit(id) {
     const st = stu(id); if (!st) return;
-    openSheet(`<h3>تعديل بيانات التلميذ</h3>
+    openSheet(`<form id="editForm"><h3>تعديل بيانات التلميذ</h3>
       <label class="f"><span>الاسم</span><input type="text" id="e_name" maxlength="80" value="${esc(st.name)}"></label>
       <label class="f"><span>هاتف الولي (واتساب)</span><input type="tel" id="e_phone" class="ltr" dir="ltr" value="${esc(st.phone)}"></label>
       <label class="f"><span>هدف الشهر (نقاط)</span><input type="number" id="e_goal" min="1" max="500" value="${esc(st.monthly_goal)}"></label>
       <p class="small muted">رمز الولي: <span class="code">${esc(fmtCode(st.code))}</span></p>
-      <div class="row2"><button class="btn" data-act="e_save">حفظ</button><button class="btn ghost" data-act="e_cancel">إلغاء</button></div>
+      <div class="row2"><button type="submit" class="btn">حفظ</button><button type="button" class="btn ghost" data-act="e_cancel">إلغاء</button></div>
       <div class="sep"></div>
-      <button class="btn quiet block" data-act="e_rotate">${icon('key')} تجديد رمز الولي</button>
-      <button class="btn danger block" style="margin-top:8px" data-act="e_delete">${icon('trash')} حذف التلميذ نهائياً</button>`,
-      root => { root.dataset.id = id; });
+      <button type="button" class="btn quiet block" data-act="e_rotate">${icon('key')} تجديد رمز الولي</button>
+      <button type="button" class="btn danger block" style="margin-top:8px" data-act="e_delete">${icon('trash')} حذف التلميذ نهائياً</button></form>`,
+      root => {
+        root.dataset.id = id;
+        root.querySelector('#editForm').addEventListener('submit', e => { e.preventDefault(); editSave(); });
+      });
   }
   const sheetId = () => modalEl && modalEl.firstElementChild.dataset.id;
 
@@ -438,16 +446,14 @@
     else if (a === 'next') changeDay(R.addDays(S.day, 1));
     else if (a === 'today') changeDay(R.todayLocal());
     else if (a === 'save') saveDay();
-    else if (a === 'wa') { const st = stu(id), r = S.rows[id]; openWhatsapp(st.phone, reportText(st, r)); }
+    else if (a === 'wa') { const st = stu(id), r = S.rows[id]; if (hasPhone(st)) openWhatsapp(st.phone, reportText(st, r)); }
     else if (a === 'addsheet') openAdd();
-    else if (a === 'add') addStudent();
     else if (a === 'edit') openEdit(id);
-    else if (a === 'e_save') editSave();
     else if (a === 'e_cancel') closeSheet(true);
     else if (a === 'e_rotate') editRotate();
     else if (a === 'e_delete') editDelete();
     else if (a === 'copylink') copyText(parentLink(stu(id).code));
-    else if (a === 'walink') { const st = stu(id); openWhatsapp(st.phone, `السلام عليكم ورحمة الله، هذا رابط متابعة حفظ ابنكم ${st.name} في رِفْق:\n${parentLink(st.code)}`); }
+    else if (a === 'walink') { const st = stu(id); if (hasPhone(st)) openWhatsapp(st.phone, `السلام عليكم ورحمة الله، هذا رابط متابعة حفظ ابنكم ${st.name} في رِفْق:\n${parentLink(st.code)}`); }
     else if (a === 'export') exportCsv();
     else if (a === 'logout') {
       if (counts().dirty > 0 && !(await confirmSheet('تغييرات غير محفوظة', 'سيُتجاهل ما لم تحفظه إن خرجت الآن.', 'خروج', true))) return;

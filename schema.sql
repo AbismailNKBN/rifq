@@ -213,49 +213,7 @@ create policy teacher_read on rifq_session_log for select to authenticated
 -- 5) الدوال المعروضة للتطبيق
 -- ---------------------------------------------------------------------
 
--- (أ) الولي: يرسل رمز ابنه فقط ← يستلم بيانات ابنه فقط (دون الهاتف ودون الملاحظات الخاصة)
-create or replace function parent_get_history(p_code text) returns json
-language plpgsql stable security definer set search_path = public
-as $$
-declare
-  v         rifq_students%rowtype;
-  v_code    text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
-  v_start   date := date_trunc('month', now() at time zone 'Africa/Algiers')::date;
-  v_end     date := (date_trunc('month', now() at time zone 'Africa/Algiers') + interval '1 month')::date;
-begin
-  if char_length(v_code) < 6 then
-    raise exception 'رمز المتابعة غير صحيح';
-  end if;
-  select * into v from rifq_students where code = v_code;
-  if not found then
-    raise exception 'رمز المتابعة غير صحيح';
-  end if;
-
-  return json_build_object(
-    'name', v.name,
-    'monthly_goal', v.monthly_goal,
-    'month_points', (select coalesce(sum(sc.points), 0)
-                     from rifq_sessions s join rifq_scale sc on sc.recitation = s.recitation
-                     where s.student_id = v.id and s.session_date >= v_start and s.session_date < v_end),
-    'total_points', (select coalesce(sum(sc.points), 0)
-                     from rifq_sessions s join rifq_scale sc on sc.recitation = s.recitation
-                     where s.student_id = v.id),
-    'month_conduct', (select json_build_object(
-                        'good',    count(*) filter (where behavior = 'good'),
-                        'fine',    count(*) filter (where behavior = 'fine'),
-                        'average', count(*) filter (where behavior = 'average'))
-                      from rifq_sessions
-                      where student_id = v.id and session_date >= v_start and session_date < v_end),
-    'history', (select coalesce(json_agg(h order by h.date desc), '[]'::json)
-                from (select s.session_date as date, s.recitation, s.behavior, sc.points, s.note
-                      from rifq_sessions s left join rifq_scale sc on sc.recitation = s.recitation
-                      where s.student_id = v.id
-                      order by s.session_date desc
-                      limit 120) h)
-  );
-end $$;
-
--- (أ-2) تطبيق الولي: كل ما تحتاجه الصفحات الثلاث في استدعاء واحد.
+-- (أ) تطبيق الولي: كل ما تحتاجه الصفحات الثلاث في استدعاء واحد.
 --  • الولي يرى ابنه فقط. لوحة الصدارة: أسماء الأوائل علناً، أما المجاورون لابنه
 --    فيُرسَل إليه ترتيبهم ونقاطهم دون أي اسم (الإخفاء من الخادم، لا بـ CSS).
 --  • لا يُرسَل الرمز الكامل ولا الهاتف ولا الملاحظات الخاصة.
@@ -372,7 +330,7 @@ begin
   group by st.id;
 end $$;
 
--- (ج) نبضة تبقي المشروع نشطاً (يستدعيها GitHub Actions أسبوعياً)
+-- (ج) نبضة تبقي المشروع نشطاً (يستدعيها GitHub Actions كل 3 أيام)
 create or replace function rifq_ping() returns json
 language sql stable
 as $$ select json_build_object('ok', true, 'at', now()) $$;
@@ -395,11 +353,10 @@ end $$;
 -- 6) صلاحيات تنفيذ الدوال (صريحة، فتعمل مع النظام القديم والجديد في Supabase)
 -- ---------------------------------------------------------------------
 revoke all on function rifq_gen_code(), rifq_is_teacher(), rifq_session_audit(),
-                       parent_get_history(text), parent_get_app(text), teacher_overview(), rifq_ping(),
+                       parent_get_app(text), teacher_overview(), rifq_ping(),
                        rifq_register_teacher(text)
   from public, anon, authenticated;
 
-grant execute on function parent_get_history(text) to anon, authenticated;
 grant execute on function parent_get_app(text)     to anon, authenticated;
 grant execute on function rifq_ping()              to anon, authenticated;
 grant execute on function rifq_gen_code()          to authenticated;
