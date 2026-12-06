@@ -31,10 +31,10 @@
   --ink: #f2f7f4; --ink2: #d3e2da; --muted: #8fa89c;
   --gold: #e3b341; --on-gold: #241a05;
   --emerald: #2fd29a; --on-emerald: #04251a;
-  --orange: #ec8b4a; --sky: #6fb9cc; --slate: #8aa0a0;
+  --orange: #ec8b4a; --sky: #6fb9cc; --teal: #24b7b2; --slate: #8aa0a0;
   --shadow: 0 18px 44px rgba(0,0,0,.38); --shadow-sm: 0 6px 18px rgba(0,0,0,.25);
   --pattern: rgba(227,179,65,.10);
-  --font: 'Readex Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+  --font: 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
@@ -44,7 +44,7 @@
   --ink: #0b2a1e; --ink2: #1f4535; --muted: #5d7a6b;
   --gold: #b8861b; --on-gold: #ffffff;
   --emerald: #13935f; --on-emerald: #ffffff;
-  --orange: #cf6a22; --sky: #2b8aa3; --slate: #6b8282;
+  --orange: #cf6a22; --sky: #2b8aa3; --teal: #0d7c79; --slate: #6b8282;
   --shadow: 0 12px 32px rgba(11,42,30,.10); --shadow-sm: 0 4px 14px rgba(11,42,30,.07);
   --pattern: rgba(184,134,27,.13);
   color-scheme: light;
@@ -162,13 +162,14 @@ input.ltr { direction: ltr; text-align: left; }
 .opt.on { color: var(--on-emerald); border-color: transparent; }
 .opt.on[data-v=excellent] { background: var(--emerald); color: var(--on-emerald); }
 .opt.on[data-v=recited]   { background: var(--gold); color: var(--on-gold); }
+.opt.on[data-v=fair]      { background: var(--teal); color: #042524; }
 .opt.on[data-v=not_recited] { background: var(--orange); color: #2a1305; }
 .opt.on[data-v=absent]    { background: var(--slate); color: #0c1a1a; }
 .opt.on[data-v=good]      { background: var(--emerald); color: var(--on-emerald); }
 .opt.on[data-v=fine]      { background: var(--sky); color: #06232c; }
 .opt.on[data-v=average]   { background: var(--orange); color: #2a1305; }
 :root[data-theme="light"] .opt.on[data-v=not_recited], :root[data-theme="light"] .opt.on[data-v=average] { color: #fff; }
-:root[data-theme="light"] .opt.on[data-v=fine], :root[data-theme="light"] .opt.on[data-v=absent] { color: #fff; }
+:root[data-theme="light"] .opt.on[data-v=fine], :root[data-theme="light"] .opt.on[data-v=fair], :root[data-theme="light"] .opt.on[data-v=absent] { color: #fff; }
 .notebtn { width: 38px; min-height: 38px; flex: none; border-radius: 12px; border: 1.5px solid var(--field-line); background: var(--field); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
 .notebtn.has { color: var(--gold); border-color: var(--gold-line); }
 .notes { margin-top: 9px; }
@@ -236,6 +237,7 @@ input.ltr { direction: ltr; text-align: left; }
   border-inline-start: 4px solid var(--field-line); box-shadow: var(--shadow-sm); }
 .item.excellent { border-inline-start-color: var(--emerald); }
 .item.recited { border-inline-start-color: var(--gold); }
+.item.fair { border-inline-start-color: var(--teal); }
 .item.not_recited { border-inline-start-color: var(--orange); }
 .item.absent { border-inline-start-color: var(--slate); }
 .item .d { font-size: .8rem; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
@@ -243,6 +245,7 @@ input.ltr { direction: ltr; text-align: left; }
 .tag { display: inline-flex; align-items: center; gap: 5px; font-size: .84rem; font-weight: 800; padding: 3px 11px; border-radius: 99px; }
 .tag.excellent { color: var(--emerald); background: color-mix(in srgb, var(--emerald) 14%, transparent); }
 .tag.recited { color: var(--gold); background: var(--gold-soft); }
+.tag.fair { color: var(--teal); background: color-mix(in srgb, var(--teal) 14%, transparent); }
 .tag.not_recited { color: var(--orange); background: color-mix(in srgb, var(--orange) 14%, transparent); }
 .tag.absent { color: var(--slate); background: color-mix(in srgb, var(--slate) 16%, transparent); }
 .tag.beh { font-weight: 700; color: var(--ink2); background: var(--field); border: 1px solid var(--line); }
@@ -354,6 +357,7 @@ body.has-nav .wrap { padding-bottom: calc(108px + env(safe-area-inset-bottom)); 
 .tli::before { content: ''; position: absolute; inset-inline-start: -26px; top: 15px; width: 16px; height: 16px; border-radius: 50%;
   background: var(--dc); border: 3px solid var(--bg); box-shadow: 0 0 0 1.5px var(--dc); }
 .tli.excellent { --dc: var(--emerald); } .tli.recited { --dc: var(--gold); }
+.tli.fair { --dc: var(--teal); }
 .tli.not_recited { --dc: var(--orange); } .tli.absent { --dc: var(--slate); }
 .tli .item { margin: 0; border-inline-start-width: 1px; border-inline-start-color: var(--line); }
 

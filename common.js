@@ -94,9 +94,9 @@
   }
 
   // ---------- التسميات ----------
-  const REC = { excellent: 'استظهر بحفظ ممتاز', recited: 'استظهر', not_recited: 'لم يستظهر', absent: 'غائب' };
+  const REC = { excellent: 'ممتاز', recited: 'جيد', fair: 'حسن', not_recited: 'لم يستظهر', absent: 'غائب' };
   const BEH = { good: 'جيد', fine: 'حسن', average: 'متوسط' };
-  const REC_ICON = { excellent: 'star', recited: 'check', not_recited: 'minus', absent: 'minus' };
+  const REC_ICON = { excellent: 'star', recited: 'check', fair: 'sprout', not_recited: 'minus', absent: 'minus' };
 
   // ---------- استدعاء دالة عامة (بدون تسجيل دخول) — للولي ----------
   async function rpc(fn, args) {
