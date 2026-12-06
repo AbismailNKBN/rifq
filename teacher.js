@@ -8,7 +8,7 @@
   const app = document.getElementById('app');
 
   const S = {
-    students: [], ov: {}, scale: { excellent: 3, recited: 1, not_recited: 0 },
+    students: [], ov: {}, scale: { excellent: 4, recited: 2, fair: 1, not_recited: 0 },
     day: R.todayLocal(), rows: {}, tab: 'day', busy: false, cfg: null,
   };
 
@@ -40,7 +40,8 @@
   function reportText(st, r) {
     const n = st.name, L = ['السلام عليكم ورحمة الله،'];
     if (r.rec === 'excellent') L.push(`استظهر ابنكم ${n} مقرر اليوم في حصة القرآن بحفظ ممتاز، بارك الله فيه.`);
-    else if (r.rec === 'recited') L.push(`استظهر ابنكم ${n} مقرر اليوم في حصة القرآن. نوصي بمراجعة المقرر لتثبيت الحفظ.`);
+    else if (r.rec === 'recited') L.push(`استظهر ابنكم ${n} مقرر اليوم في حصة القرآن بحفظ جيد. نوصي بمراجعة المقرر لتثبيت الحفظ.`);
+    else if (r.rec === 'fair') L.push(`استظهر ابنكم ${n} مقرر اليوم في حصة القرآن بحفظ حسن. يحتاج إلى مزيد من المراجعة والتثبيت.`);
     else if (r.rec === 'not_recited') L.push(`لم يتمكن ابنكم ${n} من استظهار مقرر اليوم. سنعمل على مساعدته في المراجعة والتثبيت في الحصص القادمة.`);
     else if (r.rec === 'absent') L.push(`سُجّل غياب ابنكم ${n} عن حصة اليوم.`);
     else L.push(`تقرير حصة اليوم للتلميذ ${n}:`);
@@ -196,7 +197,7 @@
     const o = S.ov[st.id] || {}, pts = Number(o.month_points) || 0, goal = st.monthly_goal || 20;
     const done = pts >= goal, pct = Math.min(100, Math.round(100 * pts / goal));
     const dirty = isDirty(r);
-    const rec = [['excellent', 'ممتاز'], ['recited', 'استظهر'], ['not_recited', 'لم يستظهر'], ['absent', 'غائب']].map(([k, l]) =>
+    const rec = [['excellent', 'ممتاز'], ['recited', 'جيد'], ['fair', 'حسن'], ['not_recited', 'لم يستظهر'], ['absent', 'غائب']].map(([k, l]) =>
       `<button type="button" class="opt${r.rec === k ? ' on' : ''}" data-act="rec" data-id="${st.id}" data-v="${k}">${l}<small>${S.scale[k] != null ? fmtPts(S.scale[k]) : '—'}</small></button>`).join('');
     const beh = [['good', 'جيد'], ['fine', 'حسن'], ['average', 'متوسط']].map(([k, l]) =>
       `<button type="button" class="opt${r.beh === k ? ' on' : ''}" data-act="beh" data-id="${st.id}" data-v="${k}">${l}</button>`).join('');
