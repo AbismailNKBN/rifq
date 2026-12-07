@@ -197,7 +197,8 @@
     const o = S.ov[st.id] || {}, pts = Number(o.month_points) || 0, goal = st.monthly_goal || 20;
     const done = pts >= goal, pct = Math.min(100, Math.round(100 * pts / goal));
     const dirty = isDirty(r);
-    const rec = [['excellent', 'استظهار ممتاز'], ['recited', 'استظهار جيد'], ['fair', 'استظهار حسن'], ['not_recited', 'لم يستظهر'], ['absent', 'غائب']].map(([k, l]) =>      `<button type="button" class="opt${r.rec === k ? ' on' : ''}" data-act="rec" data-id="${st.id}" data-v="${k}">${l}<small>${S.scale[k] != null ? fmtPts(S.scale[k]) : '—'}</small></button>`).join('');
+    const rec = [['excellent', 'استظهار ممتاز'], ['recited', 'استظهار جيد'], ['fair', 'استظهار حسن'], ['not_recited', 'لم يستظهر'], ['absent', 'غائب']].map(([k, l]) =>
+      `<button type="button" class="opt${r.rec === k ? ' on' : ''}" data-act="rec" data-id="${st.id}" data-v="${k}">${l}<small>${S.scale[k] != null ? fmtPts(S.scale[k]) : '—'}</small></button>`).join('');
     const beh = [['good', 'جيد'], ['fine', 'حسن'], ['average', 'متوسط']].map(([k, l]) =>
       `<button type="button" class="opt${r.beh === k ? ' on' : ''}" data-act="beh" data-id="${st.id}" data-v="${k}">${l}</button>`).join('');
     const hasNote = !!((r.note || '').trim() || (r.pnote || '').trim());

@@ -96,7 +96,7 @@
   }
 
   // ---------- التسميات ----------
-  const REC = { excellent: 'ممتاز', recited: 'جيد', fair: 'حسن', not_recited: 'لم يستظهر', absent: 'غائب' };
+  const REC = { excellent: 'استظهار ممتاز', recited: 'استظهار جيد', fair: 'استظهار حسن', not_recited: 'لم يستظهر', absent: 'غائب' };
   const BEH = { good: 'جيد', fine: 'حسن', average: 'متوسط' };
   const REC_ICON = { excellent: 'star', recited: 'check', fair: 'sprout', not_recited: 'minus', absent: 'minus' };
 
