@@ -5,11 +5,17 @@
   const app = document.getElementById('app');
   const nav = document.getElementById('nav'), navIn = document.getElementById('navIn');
   const refreshBtn = document.getElementById('refreshBtn');
+  const themeSlot = document.getElementById('themeSlot');
+  const settingsBtn = document.createElement('button');
+  settingsBtn.type = 'button'; settingsBtn.className = 'iconbtn'; settingsBtn.id = 'settingsBtn';
+  settingsBtn.title = 'الإعدادات'; settingsBtn.setAttribute('aria-label', 'الإعدادات'); settingsBtn.hidden = true;
+  settingsBtn.innerHTML = icon('gear');
+  themeSlot.parentNode.insertBefore(settingsBtn, themeSlot);
   document.getElementById('mark').innerHTML = R.mark();
   refreshBtn.innerHTML = icon('refresh');
-  document.getElementById('themeSlot').appendChild(R.themeButton());
+  themeSlot.appendChild(R.themeButton());
 
-  const ST = { code: '', data: null, tab: 'home', at: 0, loading: false };
+  const ST = { code: '', data: null, tab: 'home', at: 0, loading: false, details: false };
   const CACHE_KEY = 'rifq_cache_v2';
   const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
@@ -29,7 +35,7 @@
     { min: 100, key: 'gold',   icon: 'crown',  name: 'تاج الإتقان الذهبي' },
     { min: 75,  key: 'silver', icon: 'shield', name: 'فارس الحفظ الفضي' },
     { min: 50,  key: 'bronze', icon: 'star',   name: 'نجم المثابرة البرونزي' },
-    { min: 0,   key: 'seed',   icon: 'sprout', name: 'بذرة الحفظ' },
+    { min: 0,   key: 'seed',   icon: 'sprout', name: 'مستوى التحصيل' },
   ];
   const tierOf = pct => TIERS.find(t => pct >= t.min);
   function motive(pct, left) {
@@ -40,8 +46,50 @@
     return 'بداية الشهر فرصة جميلة، فلنجمع النجوم معاً';
   }
 
-  // ---------------------------------------------------------------- بوابة الرمز
-  function hideChrome() { nav.hidden = true; refreshBtn.hidden = true; document.body.classList.remove('has-nav'); }
+  // ---------------------------------------------------------------- بوابة الرمز ونافذة الإعدادات/المساعدة
+  let modalEl = null;
+  function closeSheet() { if (modalEl) { modalEl.remove(); modalEl = null; } }
+  function openSheet(html) {
+    closeSheet();
+    modalEl = document.createElement('div'); modalEl.className = 'modal';
+    modalEl.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+    modalEl.addEventListener('click', e => { if (e.target === modalEl || e.target.closest('[data-close]')) closeSheet(); });
+    document.body.appendChild(modalEl);
+  }
+  function openPointsTable() {
+    openSheet(`<h3>كيف تُحسب النقاط؟</h3>
+      <p class="muted small" style="margin-bottom:10px">تُجمع نقاط كل حصة تلقائياً وفق سلّم الاستظهار والسلوك:</p>
+      <table style="width:100%;border-collapse:collapse;font-size:.9rem;margin-bottom:14px">
+        <thead><tr style="border-bottom:1px solid var(--line);color:var(--muted);text-align:right">
+          <th style="padding:6px 4px">الفئة</th><th style="padding:6px 4px">التقييم</th><th style="padding:6px 4px;text-align:left">النقاط</th>
+        </tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--line)"><td style="padding:7px 4px;font-weight:700">الاستظهار</td><td style="padding:7px 4px">ممتاز</td><td style="padding:7px 4px;text-align:left;font-weight:800" dir="ltr">4</td></tr>
+          <tr style="border-bottom:1px solid var(--line)"><td style="padding:7px 4px"></td><td style="padding:7px 4px">جيد</td><td style="padding:7px 4px;text-align:left;font-weight:800" dir="ltr">2</td></tr>
+          <tr style="border-bottom:1px solid var(--line)"><td style="padding:7px 4px"></td><td style="padding:7px 4px">حسن</td><td style="padding:7px 4px;text-align:left;font-weight:800" dir="ltr">1</td></tr>
+          <tr style="border-bottom:1px solid var(--line)"><td style="padding:7px 4px"></td><td style="padding:7px 4px">لم يستظهر</td><td style="padding:7px 4px;text-align:left;font-weight:800" dir="ltr">0</td></tr>
+          <tr style="border-bottom:1px solid var(--line)"><td style="padding:7px 4px;font-weight:700">السلوك</td><td style="padding:7px 4px">جيد</td><td style="padding:7px 4px;text-align:left;font-weight:800" dir="ltr">3</td></tr>
+          <tr style="border-bottom:1px solid var(--line)"><td style="padding:7px 4px"></td><td style="padding:7px 4px">حسن</td><td style="padding:7px 4px;text-align:left;font-weight:800" dir="ltr">1</td></tr>
+          <tr><td style="padding:7px 4px"></td><td style="padding:7px 4px">متوسط</td><td style="padding:7px 4px;text-align:left;font-weight:800" dir="ltr">-1</td></tr>
+        </tbody>
+      </table>
+      <button type="button" class="btn block" data-close>إغلاق</button>`);
+  }
+  function openSettings() {
+    const s = ST.data && ST.data.student; if (!s) return;
+    openSheet(`<h3>الإعدادات</h3>
+      <div class="card" style="padding:13px 15px;margin:10px 0 14px">
+        <div class="small muted" style="margin-bottom:4px">الرمز الدائم</div>
+        <div style="font-size:1.05rem;font-weight:800"><bdi class="code-hint">••••-••••-${esc(s.code_hint)}</bdi></div>
+        <div class="muted" style="font-size:.74rem;margin-top:4px">يُخفى معظم الرمز لحماية الخصوصية عند مشاركة لقطات الشاشة.</div>
+      </div>
+      <div class="row2">
+        <button type="button" class="btn" data-close>إغلاق</button>
+        <button type="button" class="btn ghost" data-act="other">استعمال رمز آخر</button>
+      </div>`);
+    modalEl.querySelector('[data-act=other]').addEventListener('click', () => { closeSheet(); switchCode(); });
+  }
+  function hideChrome() { closeSheet(); nav.hidden = true; refreshBtn.hidden = true; settingsBtn.hidden = true; document.body.classList.remove('has-nav'); }
   function renderGate(msg, prefill) {
     hideChrome();
     app.innerHTML = `
@@ -72,18 +120,23 @@
     return `
       <section class="hero">
         <div class="kicker">ملف المتابعة</div>
-        <h2>${esc(s.name)}</h2>
-        <div class="codeline">الرمز الدائم: <bdi class="code-hint">••••-••••-${esc(s.code_hint)}</bdi></div>
-        <div class="tier t-${tier.key}"><span class="ic">${icon(tier.icon)}</span><span><b>${esc(tier.name)}</b><small>رتبة التكريم · شهر ${esc(month)}</small></span></div>
+        <h2 style="margin-bottom:14px">${esc(s.name)}</h2>
+        <div class="tier t-${tier.key}"><span class="ic">${icon(tier.icon)}</span><span><b>${esc(tier.name)}</b><small>رتبة التكريم · شهر ${esc(month)}</small><small style="margin-top:2px;font-weight:400">يتغيّر المستوى تلقائياً حسب نسبة إنجاز هدف الشهر</small></span></div>
         <div class="goalrow"><div><div class="lbl">هدف شهر ${esc(month)}</div><div class="big">${esc(mp)} <small>/ ${esc(goal)}</small></div></div><div class="pct">${pct}%</div></div>
         <div class="bar" role="progressbar" aria-valuenow="${esc(mp)}" aria-valuemin="0" aria-valuemax="${esc(goal)}"><i class="${pct >= 100 ? 'done' : ''}" style="width:${Math.min(100, pct)}%"></i></div>
         <div class="motive">${esc(motive(pct, goal - mp))}</div>
       </section>
-      <div class="kpis">
-        <div class="kpi" style="--kc:var(--gold)"><span class="ic">${icon('star')}</span><b>${esc(s.total_points)}</b><small>مجموع النقاط</small></div>
-        <div class="kpi" style="--kc:var(--sky)"><span class="ic">${icon('calendar')}</span><b>${esc(s.month_points)}</b><small>نقاط الشهر</small></div>
-        <div class="kpi" style="--kc:var(--emerald)"><span class="ic">${icon('target')}</span><b>${pctTxt(s.mastery_pct)}</b><small>نسبة الإتقان</small></div>
-        <div class="kpi" style="--kc:var(--orange)"><span class="ic">${icon('check')}</span><b>${pctTxt(s.attendance_pct)}</b><small>نسبة المواظبة</small></div>
+      <div class="kpis" style="margin-bottom:10px">
+        <div class="kpi" style="--kc:var(--gold)"><span class="ic">${icon('star')}</span><b>${esc(s.total_points)}</b><small>مجموع النقاط</small><div class="muted" style="font-size:.72rem;margin-top:3px">كل النقاط منذ بدء المتابعة</div></div>
+        <div class="kpi" style="--kc:var(--sky)"><span class="ic">${icon('calendar')}</span><b>${esc(s.month_points)}</b><small>نقاط الشهر</small><div class="muted" style="font-size:.72rem;margin-top:3px">نقاط هذا الشهر: ما جمعه ابنك في ${esc(month)}</div></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 12px">
+        <button type="button" class="btn quiet sm" data-act="details" aria-expanded="${ST.details ? 'true' : 'false'}">${icon('chevD')}<span>التفاصيل</span></button>
+        <a href="#" data-act="how" class="small muted" style="text-decoration:underline;font-weight:700">كيف تُحسب النقاط؟</a>
+      </div>
+      <div class="kpis" id="detailsBox" ${ST.details ? '' : 'hidden'}>
+        <div class="kpi" style="--kc:var(--emerald)"><span class="ic">${icon('target')}</span><b>${pctTxt(s.mastery_pct)}</b><small>نسبة الإتقان</small><div class="muted" style="font-size:.72rem;margin-top:3px">الحصص بتقدير ممتاز من الحضور</div></div>
+        <div class="kpi" style="--kc:var(--orange)"><span class="ic">${icon('check')}</span><b>${pctTxt(s.attendance_pct)}</b><small>نسبة المواظبة</small><div class="muted" style="font-size:.72rem;margin-top:3px">نسبة الحضور من إجمالي الحصص</div></div>
       </div>
       ${conduct ? `<div class="conduct">السلوك هذا الشهر: ${conduct}</div>` : ''}
       <section class="notecard">
@@ -187,18 +240,29 @@
     app.innerHTML = `<div class="view">${body}</div>`;
     navIn.innerHTML = tabs.map(t =>
       `<button type="button" data-tab="${t.k}" aria-current="${ST.tab === t.k ? 'page' : 'false'}">${icon(t.i)}<span>${t.l}</span></button>`).join('');
-    nav.hidden = false; refreshBtn.hidden = false; document.body.classList.add('has-nav');
+    nav.hidden = false; refreshBtn.hidden = false; settingsBtn.hidden = false; document.body.classList.add('has-nav');
+  }
+  function switchCode() {
+    R.store.del('rifq_code'); R.store.del(CACHE_KEY); ST.data = null; ST.code = '';
+    history.replaceState(null, '', location.pathname); renderGate();
   }
   navIn.addEventListener('click', e => {
     const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === ST.tab) return;
     ST.tab = b.dataset.tab; render(); window.scrollTo({ top: 0 });
   });
   app.addEventListener('click', e => {
-    const a = e.target.closest('[data-act=other]'); if (!a) return;
-    e.preventDefault();
-    R.store.del('rifq_code'); R.store.del(CACHE_KEY); ST.data = null; ST.code = '';
-    history.replaceState(null, '', location.pathname); renderGate();
+    const t = e.target.closest('[data-act]'); if (!t) return;
+    const act = t.dataset.act;
+    if (act === 'other') { e.preventDefault(); switchCode(); }
+    else if (act === 'how') { e.preventDefault(); openPointsTable(); }
+    else if (act === 'details') {
+      ST.details = !ST.details;
+      const box = document.getElementById('detailsBox');
+      if (box) box.hidden = !ST.details;
+      t.setAttribute('aria-expanded', ST.details ? 'true' : 'false');
+    }
   });
+  settingsBtn.addEventListener('click', openSettings);
   refreshBtn.addEventListener('click', () => { if (ST.code && !ST.loading) load(ST.code, { quiet: true, toast: true }); });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && ST.code && ST.data && !ST.loading && Date.now() - ST.at > 120000) load(ST.code, { quiet: true });
